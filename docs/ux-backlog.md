@@ -183,8 +183,9 @@ para reordenar e botão para esconder.
 
 Desde a 0.38.1 a detecção lê o tipo do Space de cada display
 (`Knobler/TelaCheia.swift`), e o Split View é um Space de tela cheia para o
-sistema. Falta conferir ao vivo que o notch some em Split View; janela só
-maximizada continua, de propósito, não contando como tela cheia.
+sistema: conferido ao vivo em 21/12/2026, com duas janelas lado a lado na tela
+com notch. Janela só maximizada continua, de propósito, não contando como tela
+cheia.
 
 ### 20. Ações nas notificações de outros apps
 
