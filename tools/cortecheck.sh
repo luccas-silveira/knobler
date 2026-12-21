@@ -16,5 +16,5 @@ FONTES=$(grep -v '^#' tools/notchview-fontes.txt)
 # shellcheck disable=SC2086
 swiftc -O -o build/cortecheck $FONTES -import-objc-header Vendor/MonitorControl/MonitorControl.h \
   -Xlinker -F/System/Library/PrivateFrameworks -framework DisplayServices -framework CoreDisplay \
-  Knobler/NotchWindow.swift tools/cortecheck/main.swift
+  Knobler/NotchWindow.swift Knobler/TelaCheia.swift tools/cortecheck/main.swift
 ./build/cortecheck

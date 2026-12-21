@@ -181,9 +181,10 @@ para reordenar e botão para esconder.
 
 ### 19. Tela cheia em Split View e janelas quase cheias
 
-Split View não é detectado como tela cheia, porque nenhuma das duas janelas
-cobre a tela sozinha. Limite conhecido, marcado com `// ponytail:` em
-`KnoblerApp.swift`.
+Desde a 0.38.1 a detecção lê o tipo do Space de cada display
+(`Knobler/TelaCheia.swift`), e o Split View é um Space de tela cheia para o
+sistema. Falta conferir ao vivo que o notch some em Split View; janela só
+maximizada continua, de propósito, não contando como tela cheia.
 
 ### 20. Ações nas notificações de outros apps
 

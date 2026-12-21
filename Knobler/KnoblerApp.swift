@@ -397,8 +397,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             object: nil
         )
 
-        // entrar/sair de tela cheia troca de Space; a lista de janelas só
-        // reflete o estado final depois da transição, daí o atraso
+        // entrar/sair de tela cheia troca de Space. O atraso é da reserva do
+        // `TelaCheia`: a lista de janelas só reflete o estado final depois da
+        // transição
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil, queue: .main
@@ -1169,65 +1170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         placeWindows()
     }
 
-    /// Displays com um app em tela cheia agora. Janela de outro processo, na
-    /// camada normal, visível e cobrindo o frame inteiro da tela = tela cheia.
-    /// `kCGWindowBounds` tem origem no topo-esquerdo da tela principal, o
-    /// oposto do `NSScreen.frame` — daí a conversão de Y.
-    // ponytail: Split View não conta — nenhuma das duas janelas cobre a tela
-    // inteira sozinha. Somar os bounds por tela resolveria, se alguém pedir.
-    private static func fullscreenDisplays() -> Set<CGDirectDisplayID> {
-        let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-        guard let janelas = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]],
-              let primeira = NSScreen.screens.first else { return [] }
-        let meuPID = ProcessInfo.processInfo.processIdentifier
-
-        let cheias: [CGRect] = janelas.compactMap { j in
-            guard (j[kCGWindowLayer as String] as? Int) == 0,
-                  (j[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  (j[kCGWindowOwnerPID as String] as? Int32) != meuPID,
-                  let b = j[kCGWindowBounds as String] as? [String: CGFloat],
-                  let x = b["X"], let y = b["Y"], let w = b["Width"], let h = b["Height"]
-            else { return nil }
-            return CGRect(x: x, y: y, width: w, height: h)
-        }
-        guard !cheias.isEmpty else { return [] }
-
-        // janela maximizada numa tela com notch tem o mesmo retângulo de uma em
-        // tela cheia (a barra de menus mede o mesmo que o notch). O que separa as
-        // duas é a barra de menus: em tela cheia ela some da tela.
-        let barras: [CGRect] = ((CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)
-            as? [[String: Any]]) ?? []).compactMap { j in
-            guard (j[kCGWindowName as String] as? String) == "Menubar",
-                  let b = j[kCGWindowBounds as String] as? [String: CGFloat],
-                  let x = b["X"], let y = b["Y"], let w = b["Width"], let h = b["Height"]
-            else { return nil }
-            return CGRect(x: x, y: y, width: w, height: h)
-        }
-
-        var ids = Set<CGDirectDisplayID>()
-        for screen in NSScreen.screens {
-            // em tela com notch o app em tela cheia não desce até a faixa do
-            // notch: a janela começa abaixo do safe area, não no topo da tela
-            let f = screen.frame
-            let topo = screen.safeAreaInsets.top
-            let cg = CGRect(x: f.minX, y: primeira.frame.maxY - f.maxY + topo,
-                            width: f.width, height: f.height - topo)
-            let cgTela = CGRect(x: f.minX, y: primeira.frame.maxY - f.maxY,
-                                width: f.width, height: f.height)
-            if barras.contains(where: { $0.intersects(cgTela) }) { continue }
-            if cheias.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(cg) }) {
-                ids.insert(Self.displayID(of: screen))
-            }
-        }
-        return ids
-    }
-
     /// Mostra/esconde cada notch conforme a tela dele estar em tela cheia.
     /// Único lugar que ordena a janela pra frente — `placeWindows` chama no fim.
-    // ponytail: com "Monitores usam Spaces separados" desligado, entrar em tela
-    // cheia numa tela apaga as outras; corrigir exige ler o Space de cada display.
     private func applyVisibility() {
-        let cheias = AppSettings.shared.ocultarEmTelaCheia ? Self.fullscreenDisplays() : []
+        let cheias = AppSettings.shared.ocultarEmTelaCheia ? TelaCheia.displays() : []
         for (id, notch) in notches {
             if cheias.contains(id) {
                 notch.viewModel.suspendPresentation()

@@ -142,6 +142,8 @@ swift_teste tools/rolagemcheck.swift Knobler/NotchGesture.swift
 swift_teste tools/rolagemligacaocheck.swift
 swift_check sectionordercheck    Knobler/NotchSectionOrder.swift tools/sectionordercheck.swift
 swift_check tecladocheck         Knobler/TecladoBloqueado.swift tools/tecladocheck.swift
+# tela cheia: do tipo do Space de cada display para o conjunto de displays
+swift_check telacheiacheck       Knobler/TelaCheia.swift tools/telacheiacheck.swift
 # a decisão pura da instância única; o caminho AppKit de verdade é o
 # instancia-e2e, mais abaixo, que precisa de sessão gráfica.
 swift_check instanciacheck       Knobler/InstanciaUnica.swift tools/instanciacheck.swift

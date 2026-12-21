@@ -6,6 +6,9 @@ Regras de bump em [VERSIONING.md](VERSIONING.md).
 
 ## [Unreleased]
 
+### Fixed
+- "Esconder em tela cheia" agora esconde o notch sempre. Na tela com notch ele podia continuar por cima de um vídeo em tela cheia no navegador, porque o app confundia a tela cheia com uma janela só maximizada.
+
 ## [0.38.0] - 2026-11-19
 
 ### Added

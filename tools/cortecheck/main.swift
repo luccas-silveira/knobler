@@ -826,7 +826,7 @@ let transicoes: [Transicao] = [
                            evento(c, "setFrame(tamanho de volta)", { $0.setFrame(f, display: true) })
                        })]),
     // ---- 004: o código que o usuário roda de verdade. `applyVisibility`
-    // (`KnoblerApp.swift:1073`), o `fullscreenDisplays()` que ela varre a cada
+    // (`KnoblerApp.swift:1073`), o `TelaCheia.displays()` que ela consulta a cada
     // chamada, e os TRÊS chamadores com as cadências deles: o fim do
     // `placeWindows` (`:1269`), 0,35 s depois de cada troca de Space
     // (`:371`-`374`) e CADA mudança em `AppSettings` (`:377`-`378`).
@@ -917,7 +917,7 @@ let transicoes: [Transicao] = [
 
     // O interruptor "ocultar em tela cheia" nos Ajustes: ele é ao mesmo tempo
     // uma mudança de `AppSettings` (dispara `applyVisibility`) e o que decide
-    // se `fullscreenDisplays()` chega a ser chamado.
+    // se `TelaCheia.displays()` chega a ser chamado.
     Transicao(nome: "real-telacheia-liga-desliga", familia: "real",
               montar: { c in
                   c.vm.setExpandedDirect(false)
@@ -950,7 +950,7 @@ let transicoes: [Transicao] = [
                   + [(1.30, { $0.vm.setExpandedDirect(true) })]),
 ]
 
-// MARK: - O código real: applyVisibility, fullscreenDisplays e os três chamadores
+// MARK: - O código real: applyVisibility, TelaCheia.displays e os três chamadores
 
 /// O display que a cena finge ter. `applyVisibility` decide POR display
 /// (`notches` é um dicionário por `CGDirectDisplayID`); a cena tem uma janela
@@ -974,43 +974,12 @@ var telasCheiasVistasDeVerdade: Set<CGDirectDisplayID> = []
 @MainActor
 var chamadasApplyVisibility = 0
 
-/// Réplica LITERAL de `AppDelegate.fullscreenDisplays()`
-/// (`Knobler/KnoblerApp.swift:1040`). O `CGWindowListCopyWindowInfo` é o mesmo
-/// syscall que o app faz, na main thread, a cada chamada — é o que esta
-/// medição quer cronometrar. A única diferença: no app o `meuPID` exclui as
-/// janelas do próprio Knobler; aqui o harness é outro processo, então o
-/// Knobler de verdade (se estiver rodando) passaria pelo filtro de PID — mas
-/// não pelo de camada, porque `NotchWindow` é `.mainMenu + 3` e o filtro exige
-/// camada 0.
+/// O `TelaCheia.displays()` de verdade (`Knobler/TelaCheia.swift`), o mesmo que
+/// o `applyVisibility` do app chama na main thread — é o custo dele que esta
+/// medição cronometra.
 @MainActor
 func telasEmTelaCheia() -> Set<CGDirectDisplayID> {
-    let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-    guard let janelas = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]],
-          let primeira = NSScreen.screens.first else { return [] }
-    let meuPID = ProcessInfo.processInfo.processIdentifier
-
-    let cheias: [CGRect] = janelas.compactMap { j in
-        guard (j[kCGWindowLayer as String] as? Int) == 0,
-              (j[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-              (j[kCGWindowOwnerPID as String] as? Int32) != meuPID,
-              let b = j[kCGWindowBounds as String] as? [String: CGFloat],
-              let x = b["X"], let y = b["Y"], let w = b["Width"], let h = b["Height"]
-        else { return nil }
-        return CGRect(x: x, y: y, width: w, height: h)
-    }
-    guard !cheias.isEmpty else { return [] }
-
-    var ids = Set<CGDirectDisplayID>()
-    for screen in NSScreen.screens {
-        let f = screen.frame
-        let cg = CGRect(x: f.minX, y: primeira.frame.maxY - f.maxY,
-                        width: f.width, height: f.height)
-        if cheias.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(cg) }) {
-            let key = NSDeviceDescriptionKey("NSScreenNumber")
-            ids.insert(screen.deviceDescription[key] as? CGDirectDisplayID ?? 0)
-        }
-    }
-    return ids
+    TelaCheia.displays()
 }
 
 /// Réplica de `AppDelegate.applyVisibility()` (`Knobler/KnoblerApp.swift:1073`):
@@ -1467,10 +1436,10 @@ print("")
 print("chamadas de applyVisibility dirigidas: \(chamadasApplyVisibility)"
       + " — mudanças em AppSettings: \(mudancasDeAjuste)")
 if custoFullscreenDisplaysMs.isEmpty {
-    print("fullscreenDisplays(): 0 varreduras (ocultarEmTelaCheia estava desligado)")
+    print("TelaCheia.displays(): 0 consultas (ocultarEmTelaCheia estava desligado)")
 } else {
     let ordenado = custoFullscreenDisplaysMs.sorted()
-    print(String(format: "fullscreenDisplays(): %d varreduras na main thread — "
+    print(String(format: "TelaCheia.displays(): %d consultas na main thread — "
                          + "min %.1f ms, mediana %.1f ms, máx %.1f ms, total %.0f ms",
                  ordenado.count, ordenado.first ?? 0, ordenado[ordenado.count / 2],
                  ordenado.last ?? 0, ordenado.reduce(0, +)))
